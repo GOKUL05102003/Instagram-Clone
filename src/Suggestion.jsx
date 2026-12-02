@@ -1,56 +1,121 @@
-import { useEffect, useState } from "react"
+import { normalizeAssetPath } from "./utils/format";
 
-function Suggestion() {
-    const [profile, setProfile] = useState(null)
-    const [suggest, setSuggest] = useState([])
-    useEffect(() => {
-        fetch("http://localhost:3000/profile").
-            then((data) => data.json()).
-            then((data) => setProfile(data)).
-            catch((err) => console.log(err))
-        fetch("http://localhost:3000/suggestion").
-            then((data) => data.json()).
-            then((data) => setSuggest(data)).
-            catch((err) => console.log(err))
-    }, [])
-    return (
-        <div className="suggestion">
-            {profile ? (
-                <div>
-                    <div className="profile">
-                        <img src={profile.avatar} className="avatar" alt="" />
-                        <h5>{profile.username}</h5>
-                        <p>switch</p>
-                    </div>
-                </div>
-            )
-                : (<p>Loading</p>)}
-            <div className="seeAll">
-                <p>Suggested for you</p>
-                <b>see all</b>
-            </div>
-            <div>
-                {suggest.length>0?(
-                <div>
-                    {
-                        suggest.map((sug) => (
-                            <div key={sug.id}>
-                                <div className="profile">
-                                    <img className="avatar" src={sug.avatar} alt="" />
-                                    <h5>{sug.username}</h5>
-                                    <p>Follow</p>
-                                </div>
+const FOOTER_LINKS = [
+  "About",
+  "Help",
+  "Press",
+  "API",
+  "Jobs",
+  "Privacy",
+  "Terms",
+  "Locations",
+  "Language",
+  "Meta Verified",
+];
 
-                            </div>
-                        ))
-                    }
-                </div>
-            ):(
-                <p>Loading</p>
-            )}
+function Suggestion({
+  profile,
+  suggestions,
+  followedUserIds,
+  onToggleFollow,
+  onOpenProfile,
+  onShowToast,
+}) {
+  return (
+    <aside className="suggestionBox" aria-label="Account suggestions">
+      {profile && (
+        <div className="suggestionProfile">
+          <div
+            className="suggestionUser"
+            onClick={onOpenProfile}
+            style={{ cursor: "pointer" }}
+          >
+            <img
+              src={normalizeAssetPath(profile.avatar)}
+              alt={profile.username}
+              className="suggestionUser__avatar"
+            />
+            <div className="suggestionUser__info">
+              <span className="suggestionUser__username">{profile.username}</span>
+              <span className="suggestionUser__sub">{profile.fullName}</span>
             </div>
+          </div>
+          <button
+            type="button"
+            className="textActionBlue"
+            onClick={() => onShowToast("Account switching coming soon")}
+          >
+            Switch
+          </button>
         </div>
+      )}
 
-    )
+      <div className="suggestionHeader">
+        <span className="suggestionHeader__title">Your suggestions</span>
+        <button
+          type="button"
+          className="suggestionHeader__seeAll"
+          onClick={() => onShowToast("Showing all suggestions")}
+        >
+          See all
+        </button>
+      </div>
+
+      <div className="suggestionList">
+        {suggestions.map((sug) => {
+          const isFollowing = followedUserIds.includes(sug.id);
+          return (
+            <div key={sug.id} className="suggestionRow">
+              <div className="suggestionUser">
+                <img
+                  src={normalizeAssetPath(sug.avatar)}
+                  alt={sug.displayName || sug.username}
+                  className="suggestionUser__avatar"
+                />
+                <div className="suggestionUser__info">
+                  <div className="suggestionUser__nameRow">
+                    <span className="suggestionUser__username">
+                      {sug.displayName || sug.username}
+                    </span>
+                    {sug.isVerified && (
+                      <i
+                        className="bi bi-patch-check-fill verifiedBadge"
+                        title="Verified"
+                        aria-label="Verified account"
+                      />
+                    )}
+                  </div>
+                  <span className="suggestionUser__sub suggestionUser__sub--small">
+                    {sug.subtitle || "Your suggestion"}
+                  </span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className={isFollowing ? "textActionMuted" : "textActionBlue"}
+                onClick={() => onToggleFollow(sug.id)}
+              >
+                {isFollowing ? "Following" : "Follow"}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      <footer className="suggestionFooter">
+        <div className="suggestionFooter__links">
+          {FOOTER_LINKS.map((label, idx) => (
+            <span key={label}>
+              {label}
+              {idx < FOOTER_LINKS.length - 1 ? " ·" : ""}
+            </span>
+          ))}
+        </div>
+        <div>© 2026 INSTAGRAM FROM META</div>
+      </footer>
+    </aside>
+  );
 }
-export default Suggestion
+
+export default Suggestion;
